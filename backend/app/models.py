@@ -2,8 +2,9 @@
 from datetime import date, datetime, time
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, Time, func,
+    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, Time, func, text,
 )
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -28,6 +29,18 @@ class Reservation(Base):
         CheckConstraint("end_time > start_time", name="ck_reservations_time_order"),
         CheckConstraint("status IN ('confirmed', 'cancelled')", name="ck_reservations_status"),
         Index("ix_reservations_room_date", "room_id", "reservation_date"),
+        # SCRUM-34 : la base elle-même refuse deux réservations confirmées qui se chevauchent
+        # sur la même salle, même si deux demandes arrivent au même moment.
+        # « = » : même salle ; « && » : les plages horaires se recouvrent.
+        # Une plage [début, fin) n'inclut pas sa fin : 09:00-10:00 et 10:00-11:00 restent permises.
+        # PostgreSQL uniquement (extension btree_gist, créée au démarrage dans main.py).
+        ExcludeConstraint(
+            ("room_id", "="),
+            (text("tsrange(reservation_date + start_time, reservation_date + end_time)"), "&&"),
+            name="ex_reservations_no_overlap",
+            using="gist",
+            where=text("status = 'confirmed'"),
+        ).ddl_if(dialect="postgresql"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
