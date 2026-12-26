@@ -3,8 +3,6 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { hhmm, localDate, loadSavedName, saveName } from "../utils";
 
-const STATUS_LABEL = { free: "Libre", occupied: "Occupé", past: "Passé" };
-
 // Page « Réserver une salle » : SCRUM-1 (salles), SCRUM-4 (créneaux), SCRUM-5 (réserver),
 // SCRUM-36 (message de refus quand le créneau vient d'être pris).
 export default function ReservePage() {
