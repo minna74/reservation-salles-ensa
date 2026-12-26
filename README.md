@@ -63,14 +63,46 @@ docker compose up --build
 
 | Adresse | Ce qu'on doit voir |
 |---|---|
-| http://localhost:5173 | Page « Réservation des salles » avec « API FastAPI : ok » et « Base PostgreSQL : ok » |
+| http://localhost:5173/reserver | Page « Réserver une salle » : choix de la salle et de la date, agenda de la journée |
+| http://localhost:5173/mes-reservations | Page « Mes réservations » : réservations d'une personne, bouton Annuler |
+| http://localhost:5173/admin/reservations | Page « Toutes les réservations » (administrateur), avec filtres |
 | http://localhost:8000/docs | Documentation interactive de l'API |
+
+⚠️ La page `/admin/reservations` n'est **pas encore protégée** : elle le sera avec la connexion (SCRUM-11) et le rôle administrateur (SCRUM-14).
 
 Arrêter : `Ctrl + C`, puis `docker compose down`. Repartir d'une base vide : `docker compose down -v`.
 
+**Après une modification du schéma (par exemple la contrainte anti-chevauchement)**
+Les tables ne sont créées qu'au premier démarrage : une contrainte ajoutée ensuite n'est pas appliquée à une base déjà créée. Après la fusion, chacun relance avec une base neuve :
+```
+docker compose down -v
+docker compose up --build
+```
+
+**Lancer les tests**
+
+Sans rien configurer, les tests tournent sur SQLite en mémoire (les tests propres à PostgreSQL sont alors ignorés) :
+```
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Pour tout tester sur PostgreSQL, utiliser une base **dédiée aux tests** (`reservation_test`), **jamais la base de démonstration** : les tests effacent les tables à chaque lancement.
+```
+docker compose up -d db
+docker compose exec db createdb -U reservation reservation_test
+```
+puis, dans PowerShell, depuis le dossier `backend` :
+```
+$env:TEST_DATABASE_URL="postgresql+psycopg2://reservation:reservation@localhost:5432/reservation_test"
+python -m pytest
+```
+(Sous Linux ou macOS : `TEST_DATABASE_URL=... python -m pytest`.)
+
 **Problèmes fréquents**
 - Le port 5432, 8000 ou 5173 est déjà utilisé : fermer l'autre programme ou changer le port dans `docker-compose.yml`.
-- « Base PostgreSQL : injoignable » : attendre quelques secondes que la base démarre, puis recharger la page.
+- La page affiche une erreur au chargement des salles : attendre quelques secondes que l'API et la base démarrent, puis recharger la page.
 - Docker ne démarre pas sous Windows : vérifier que Docker Desktop est lancé et que WSL 2 est activé.
 
 ## Façon de travailler (Git et Jira)
