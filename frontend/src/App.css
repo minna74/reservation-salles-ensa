@@ -79,6 +79,22 @@ input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: 1px;
 .danger { background: #fff; color: var(--black); border: 1px solid var(--black); }
 .danger:hover { background: var(--black); color: #fff; }
 
+/* SCRUM-16 : vue administrateur */
+.admin-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 14px; align-items: end; }
+.secondary { border: 1px solid var(--black); background: #fff; color: var(--black); border-radius: 9px; padding: 11px 16px; font-weight: 700; cursor: pointer; }
+.secondary:hover:not(:disabled) { background: var(--black); color: #fff; }
+.secondary:disabled { opacity: .35; cursor: not-allowed; }
+.table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--grey); padding: 10px 12px; border-bottom: 2px solid var(--black); }
+.admin-table td { padding: 12px; border-bottom: 1px solid var(--line); }
+.admin-table tbody tr:hover { background: var(--blue-light); }
+.admin-table tr.cancelled td { color: #94a3b8; }
+.nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.badge.confirmed { background: var(--blue-light); color: var(--blue-dark); }
+.badge.cancelled { background: #f1f5f9; color: #64748b; }
+
 .reservation-list { display: grid; gap: 10px; }
 .reservation { display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 1px solid var(--line); border-left: 4px solid var(--blue); padding: 13px; border-radius: 10px; }
 .reservation.cancelled { border-left-color: #cbd5e1; opacity: .6; }
@@ -93,6 +109,8 @@ input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: 1px;
 footer { text-align: center; color: #94a3b8; padding: 22px; font-size: 12px; }
 
 @media (max-width: 650px) {
+  .admin-filters { grid-template-columns: 1fr; }
+  .navbar-inner { height: auto; padding: 10px 16px; flex-wrap: wrap; }
   .brand { font-size: 14px; }
   .nav-links a { padding: 7px 9px; font-size: 13px; }
   .schedule { grid-template-columns: 1fr; }

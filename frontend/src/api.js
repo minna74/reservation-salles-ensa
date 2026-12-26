@@ -34,5 +34,13 @@ export const api = {
     request("/reservations", { method: "POST", body: JSON.stringify(payload) }),
   myReservations: (userName) =>
     request(`/reservations?user_name=${encodeURIComponent(userName)}`),
+  // SCRUM-16 : toutes les réservations (administrateur), avec filtres facultatifs.
+  allReservations: (filters = {}) => {
+    const params = new URLSearchParams(
+      Object.entries(filters).filter(([, value]) => value !== "" && value !== null && value !== undefined)
+    );
+    const query = params.toString();
+    return request(`/admin/reservations${query ? `?${query}` : ""}`);
+  },
   cancelReservation: (id) => request(`/reservations/${id}`, { method: "DELETE" }),
 };

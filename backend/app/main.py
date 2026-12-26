@@ -7,7 +7,7 @@ from sqlalchemy import text
 from . import models  # noqa: F401  (enregistre les tables)
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
-from .routers import availability, reservations, rooms
+from .routers import admin, availability, reservations, rooms
 from .seed import seed_rooms
 
 
@@ -34,6 +34,7 @@ app.add_middleware(
 app.include_router(rooms.router)
 app.include_router(availability.router)
 app.include_router(reservations.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["Système"])
