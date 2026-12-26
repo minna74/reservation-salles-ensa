@@ -41,6 +41,11 @@ class ReservationOut(BaseModel):
     status: str
 
 
+class AdminReservationOut(ReservationOut):
+    """Réservation vue par l'administrateur : avec le nom de la salle (SCRUM-16)."""
+    room_name: str
+
+
 class SlotOut(BaseModel):
     start_time: time
     end_time: time
