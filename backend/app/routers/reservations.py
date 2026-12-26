@@ -79,3 +79,19 @@ def list_reservations(user_name: str, db: Session = Depends(get_db)):
         .order_by(Reservation.reservation_date, Reservation.start_time)
         .all()
     )
+
+
+@router.delete("/{reservation_id}", response_model=ReservationOut)
+def cancel_reservation(reservation_id: int, db: Session = Depends(get_db)):
+    """Annuler une réservation (SCRUM-13). La ligne est gardée avec le statut « cancelled » :
+    la contrainte anti-chevauchement ne compte que les réservations confirmées, donc le
+    créneau redevient réservable."""
+    reservation = db.query(Reservation).filter(Reservation.id == reservation_id).first()
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Réservation introuvable.")
+    if reservation.status == "cancelled":
+        raise HTTPException(status_code=409, detail="Cette réservation est déjà annulée.")
+    reservation.status = "cancelled"
+    db.commit()
+    db.refresh(reservation)
+    return reservation
