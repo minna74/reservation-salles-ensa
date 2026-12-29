@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { hhmm, localDate, loadSavedName, saveName } from "../utils";
+import { useAuth } from "../auth";
+import { hhmm, localDate } from "../utils";
 
 // Page « Réserver une salle » : SCRUM-1 (salles), SCRUM-4 (créneaux), SCRUM-5 (réserver),
 // SCRUM-36 (message de refus quand le créneau vient d'être pris).
+// Tout le monde peut consulter les créneaux ; réserver demande une connexion (SCRUM-11),
+// et la réservation est faite au nom de la personne connectée.
 export default function ReservePage() {
+  const { user } = useAuth();
   const [rooms, setRooms] = useState([]);
   const [roomId, setRoomId] = useState("");
   const [date, setDate] = useState(localDate(1));
   const [slots, setSlots] = useState([]);
   // Sélection d'une plage : indice du créneau de début et indice du créneau de fin (inclus).
   const [range, setRange] = useState(null);
-  const [userName, setUserName] = useState(loadSavedName);
   const [purpose, setPurpose] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -22,6 +25,7 @@ export default function ReservePage() {
     () => rooms.find((room) => String(room.id) === String(roomId)),
     [rooms, roomId]
   );
+
   // Une réservation peut couvrir plusieurs créneaux libres qui se suivent (ex. 09:00 – 12:00).
   const startSlot = range ? slots[range.start] : null;
   const endSlot = range ? slots[range.end] : null;
@@ -120,7 +124,6 @@ export default function ReservePage() {
         reservation_date: date,
         start_time: startSlot.start_time,
         end_time: endSlot.end_time,
-        user_name: userName.trim(),
         purpose: purpose.trim(),
       });
       setMessage(
@@ -128,7 +131,6 @@ export default function ReservePage() {
           `de ${hhmm(result.start_time)} à ${hhmm(result.end_time)}.`
       );
       setPurpose("");
-      saveName(userName.trim());
     } catch (e) {
       // 409 : quelqu'un a réservé ce créneau entre-temps (SCRUM-6).
       setConflict(e.status === 409);
@@ -199,6 +201,7 @@ export default function ReservePage() {
             <span className="dot past" /> Passé
           </div>
         </div>
+
         {slots.length === 0 ? (
           <p className="hint">Aucun créneau à afficher pour cette date.</p>
         ) : (
@@ -266,24 +269,25 @@ export default function ReservePage() {
                     : "Cliquez sur une heure libre dans l'agenda, puis sur l'heure de fin."}
                 </p>
               )}
-              <label>
-                Votre nom
-                <input value={userName} onChange={(e) => setUserName(e.target.value)} required minLength={2}
-                  placeholder="Ex. Fatima Joubir" />
-              </label>
+              {user ? (
+                <p className="booked-by">Réservation au nom de <strong>{user.full_name}</strong></p>
+              ) : (
+                <p className="alert error" role="status">
+                  Vous devez être connecté pour réserver. <Link to="/connexion" state={{ from: "/reserver" }}>Se connecter</Link>
+                </p>
+              )}
               <label>
                 Motif
                 <input value={purpose} onChange={(e) => setPurpose(e.target.value)} required minLength={2}
                   placeholder="Ex. Conférence" />
               </label>
-              <button className="primary" type="submit" disabled={!range}>
+              <button className="primary" type="submit" disabled={!range || !user}>
                 Confirmer la réservation
               </button>
             </form>
           </div>
         )}
       </section>
-
     </>
   );
 }
