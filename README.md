@@ -27,6 +27,8 @@ Tout le groupe est Developer, PO et Scrum Master compris. Chacun doit pouvoir ex
 | Jira | Backlog, Sprints, tableau, burndown | (à compléter) |
 | GitHub | Code, relectures, traces dans `docs/` | ce dépôt |
 | GanttProject | Gantt prévu et réel, diagramme PERT | `docs/` |
+## lien vers le compte jira
+https://asseid-siddick.atlassian.net/jira/software/projects/SCRUM/
 
 ## Technologie
 
