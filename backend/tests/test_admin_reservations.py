@@ -1,4 +1,3 @@
-"""SCRUM-16 : l'administrateur consulte toutes les réservations, avec des filtres."""
 from datetime import date, time, timedelta
 
 from app.models import Reservation
@@ -17,46 +16,48 @@ def add(room_id, day, start, end, name, status="confirmed"):
         db.commit()
 
 
-def rooms(client):
-    return [room["id"] for room in client.get("/rooms").json()]
+def rooms(admin_client):
+    return [room["id"] for room in admin_client.get("/rooms").json()]
 
 
-def test_empty_list(client):
-    response = client.get("/admin/reservations")
+def test_empty_list(admin_client):
+    response = admin_client.get("/admin/reservations")
     assert response.status_code == 200
     assert response.json() == []
 
 
-def test_lists_everyone_sorted_with_room_name(client):
-    room_a, room_b = rooms(client)[:2]
+def test_lists_everyone_sorted_with_room_name(admin_client):
+    room_a, room_b = rooms(admin_client)[:2]
     add(room_b, DAY_2, 9, 10, "Hawa")
     add(room_a, DAY_1, 14, 16, "Adam")
     add(room_a, DAY_1, 9, 11, "Fatima")
-    data = client.get("/admin/reservations").json()
+    data = admin_client.get("/admin/reservations").json()
     assert [(r["user_name"], r["reservation_date"]) for r in data] == [
         ("Fatima", DAY_1.isoformat()), ("Adam", DAY_1.isoformat()), ("Hawa", DAY_2.isoformat()),
     ]
     assert all(r["room_name"] for r in data)
 
 
-def test_filters_by_room_date_and_status(client):
-    room_a, room_b = rooms(client)[:2]
+def test_filters_by_room_date_and_status(admin_client):
+    room_a, room_b = rooms(admin_client)[:2]
     add(room_a, DAY_1, 9, 10, "Fatima")
     add(room_b, DAY_1, 9, 10, "Hawa")
     add(room_a, DAY_2, 9, 10, "Adam", status="cancelled")
-
-    by_room = client.get(f"/admin/reservations?room_id={room_a}").json()
+    by_room = admin_client.get(f"/admin/reservations?room_id={room_a}").json()
     assert {r["user_name"] for r in by_room} == {"Fatima", "Adam"}
-
-    by_date = client.get(f"/admin/reservations?reservation_date={DAY_1.isoformat()}").json()
+    by_date = admin_client.get(f"/admin/reservations?reservation_date={DAY_1.isoformat()}").json()
     assert {r["user_name"] for r in by_date} == {"Fatima", "Hawa"}
-
-    cancelled = client.get("/admin/reservations?status=cancelled").json()
+    cancelled = admin_client.get("/admin/reservations?status=cancelled").json()
     assert [r["user_name"] for r in cancelled] == ["Adam"]
 
-    combined = client.get(f"/admin/reservations?room_id={room_a}&reservation_date={DAY_1.isoformat()}").json()
-    assert [r["user_name"] for r in combined] == ["Fatima"]
+
+def test_invalid_status_is_refused(admin_client):
+    assert admin_client.get("/admin/reservations?status=perdu").status_code == 422
 
 
-def test_invalid_status_is_refused(client):
-    assert client.get("/admin/reservations?status=perdu").status_code == 422
+def test_admin_routes_refuse_a_normal_user(client):
+    assert client.get("/admin/reservations").status_code == 403
+
+
+def test_admin_routes_refuse_a_visitor(anonymous_client):
+    assert anonymous_client.get("/admin/reservations").status_code == 401

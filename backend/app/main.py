@@ -7,13 +7,12 @@ from sqlalchemy import text
 from . import models  # noqa: F401  (enregistre les tables)
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
-from .routers import admin, availability, reservations, rooms
-from .seed import seed_rooms
+from .routers import admin, auth, availability, reservations, rooms
+from .seed import seed_admin, seed_rooms
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # SCRUM-34 : la contrainte anti-chevauchement a besoin de l'extension btree_gist.
     if engine.dialect.name == "postgresql":
         with engine.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
@@ -21,6 +20,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seed_rooms(db)
+        seed_admin(db)
     yield
 
 
@@ -31,6 +31,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)
 app.include_router(rooms.router)
 app.include_router(availability.router)
 app.include_router(reservations.router)

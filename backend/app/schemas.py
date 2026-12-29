@@ -1,7 +1,7 @@
 from datetime import date, time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class RoomOut(BaseModel):
@@ -14,12 +14,27 @@ class RoomOut(BaseModel):
     is_active: bool
 
 
+class RoomCreate(BaseModel):
+    """Ajout d'une salle par l'administrateur (SCRUM-14)."""
+    name: str = Field(min_length=2, max_length=120)
+    capacity: int = Field(gt=0, le=1000)
+    location: str = Field(min_length=2, max_length=160)
+    equipment: str = Field(default="", max_length=500)
+
+    @field_validator("name", "location", "equipment")
+    @classmethod
+    def strip_text(cls, value: str, info):
+        value = value.strip()
+        if info.field_name in ("name", "location") and len(value) < 2:
+            raise ValueError("Ce champ est obligatoire (2 caractères minimum).")
+        return value
+
+
 class ReservationCreate(BaseModel):
     room_id: int
     reservation_date: date
     start_time: time
     end_time: time
-    user_name: str = Field(min_length=2, max_length=120)
     purpose: str = Field(min_length=2, max_length=255)
 
     @model_validator(mode="after")
@@ -27,6 +42,34 @@ class ReservationCreate(BaseModel):
         if self.end_time <= self.start_time:
             raise ValueError("L'heure de fin doit être postérieure à l'heure de début.")
         return self
+
+
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class RegisterIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(pattern=EMAIL_PATTERN, max_length=160)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=160)
+    password: str = Field(max_length=128)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    email: str
+    full_name: str
+    role: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
 
 
 class ReservationOut(BaseModel):
@@ -42,7 +85,6 @@ class ReservationOut(BaseModel):
 
 
 class AdminReservationOut(ReservationOut):
-    """Réservation vue par l'administrateur : avec le nom de la salle (SCRUM-16)."""
     room_name: str
 
 

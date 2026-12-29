@@ -21,6 +21,9 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg2://reservation:reservation@db:5432/reservation
+      SECRET_KEY: dev-secret-a-changer
+      ADMIN_EMAIL: admin@ensa.local
+      ADMIN_PASSWORD: Admin#2026
     ports:
       - "8000:8000"
     volumes:

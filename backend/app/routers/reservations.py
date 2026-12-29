@@ -1,12 +1,14 @@
-"""Réservations : création avec contrôle « créneau libre » (SCRUM-28 / SCRUM-5)
-et protection contre les chevauchements (SCRUM-6 : SCRUM-34 et SCRUM-35)."""
+"""Réservations : création avec contrôle « créneau libre » (SCRUM-5), protection contre les
+chevauchements (SCRUM-6), annulation (SCRUM-13). Réserver et annuler demandent une connexion
+(SCRUM-11) ; seul l'auteur d'une réservation peut l'annuler."""
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import rules
 from ..database import get_db
-from ..models import Reservation, Room
+from ..deps import get_current_user
+from ..models import Reservation, Room, User
 from ..schemas import ReservationCreate, ReservationOut
 
 router = APIRouter(prefix="/reservations", tags=["Réservations"])
@@ -35,7 +37,11 @@ def find_conflict(db: Session, payload: ReservationCreate) -> Reservation | None
 
 
 @router.post("", response_model=ReservationOut, status_code=status.HTTP_201_CREATED)
-def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)):
+def create_reservation(
+    payload: ReservationCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     # 1. Règles de temps : pas dans le passé, dans les horaires, sur des heures pleines.
     if payload.reservation_date < rules.today_local():
         raise HTTPException(status_code=400, detail="Une réservation ne peut pas être faite dans le passé.")
@@ -54,10 +60,11 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
     if find_conflict(db, payload):
         raise HTTPException(status_code=409, detail=CONFLICT_MESSAGE)
 
-    # 4. Enregistrement. Si deux demandes arrivent en même temps, elles peuvent toutes les
-    #    deux passer l'étape 3 ; la contrainte PostgreSQL (SCRUM-34) refuse alors la seconde,
-    #    et on la transforme en la même erreur 409 au lieu d'une erreur 500 (SCRUM-35).
-    reservation = Reservation(**payload.model_dump(), status="confirmed")
+    # 4. Enregistrement au nom de l'utilisateur connecté. Si deux demandes arrivent en même
+    #    temps, la contrainte PostgreSQL (SCRUM-34) refuse la seconde : on répond 409, pas 500.
+    reservation = Reservation(
+        **payload.model_dump(), user_id=user.id, user_name=user.full_name, status="confirmed",
+    )
     db.add(reservation)
     try:
         db.commit()
@@ -70,25 +77,31 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
     return reservation
 
 
-@router.get("", response_model=list[ReservationOut])
-def list_reservations(user_name: str, db: Session = Depends(get_db)):
-    """Réservations d'une personne, par date puis par heure (sert à annuler depuis l'écran)."""
+@router.get("/me", response_model=list[ReservationOut])
+def my_reservations(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Réservations de l'utilisateur connecté, par date puis par heure (SCRUM-12)."""
     return (
         db.query(Reservation)
-        .filter(Reservation.user_name == user_name)
+        .filter(Reservation.user_id == user.id)
         .order_by(Reservation.reservation_date, Reservation.start_time)
         .all()
     )
 
 
 @router.delete("/{reservation_id}", response_model=ReservationOut)
-def cancel_reservation(reservation_id: int, db: Session = Depends(get_db)):
+def cancel_reservation(
+    reservation_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     """Annuler une réservation (SCRUM-13). La ligne est gardée avec le statut « cancelled » :
     la contrainte anti-chevauchement ne compte que les réservations confirmées, donc le
     créneau redevient réservable."""
     reservation = db.query(Reservation).filter(Reservation.id == reservation_id).first()
     if not reservation:
         raise HTTPException(status_code=404, detail="Réservation introuvable.")
+    if reservation.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Seul l'auteur de la réservation peut l'annuler.")
     if reservation.status == "cancelled":
         raise HTTPException(status_code=409, detail="Cette réservation est déjà annulée.")
     reservation.status = "cancelled"

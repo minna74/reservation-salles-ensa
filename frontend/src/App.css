@@ -119,3 +119,21 @@ footer { text-align: center; color: #94a3b8; padding: 22px; font-size: 12px; }
   .filters { grid-template-columns: 1fr; }
   .panel { padding: 18px; }
 }
+/* SCRUM-11 : connexion et compte */
+.nav-user { display: inline-flex; align-items: center; gap: 10px; color: #cbd5e1; font-size: 14px; font-weight: 600; margin-left: 8px; }
+.link-button { background: none; border: 0; padding: 0; color: #93c5fd; cursor: pointer; font-weight: 600; text-decoration: underline; }
+.link-button:hover { color: #fff; }
+.auth-card { max-width: 460px; margin-left: auto; margin-right: auto; }
+.tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; font-weight: 700; color: var(--grey); cursor: pointer; }
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.form-grid { display: grid; gap: 16px; }
+.form-grid .primary { justify-self: stretch; padding: 13px 18px; }
+.form-grid small.hint { font-weight: 400; }
+.booked-by { margin: 0; color: var(--grey); font-size: 14px; }
+.booked-by strong { color: var(--black); }
+p.alert { margin: 0; font-size: 14px; }
+/* SCRUM-14 : ajout d'une salle */
+.form-grid.two-columns { grid-template-columns: 1fr 1fr; align-items: end; }
+.form-grid.two-columns .primary { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 650px) { .form-grid.two-columns { grid-template-columns: 1fr; } }
