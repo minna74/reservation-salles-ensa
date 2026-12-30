@@ -11,7 +11,7 @@ import "./App.css";
 //   /connexion          → SCRUM-11 (se connecter, créer un compte)
 //   /reserver           → SCRUM-1, SCRUM-4, SCRUM-5, SCRUM-36 (consulter : tout le monde ; réserver : connecté)
 //   /mes-reservations   → SCRUM-12, SCRUM-13 (connecté)
-//   /admin/salles       → SCRUM-14 (administrateur)
+//   /admin/salles       → SCRUM-14, SCRUM-15 (administrateur : ajouter, modifier, supprimer)
 //   /admin/reservations → SCRUM-16 (administrateur)
 function Navbar() {
   const { user, isAdmin, logout } = useAuth();
@@ -23,7 +23,7 @@ function Navbar() {
         <div className="nav-links">
           <NavLink to="/reserver">Réserver</NavLink>
           {user && <NavLink to="/mes-reservations">Mes réservations</NavLink>}
-          {isAdmin && <NavLink to="/admin/salles">Ajouter une salle</NavLink>}
+          {isAdmin && <NavLink to="/admin/salles">Gérer les salles</NavLink>}
           {isAdmin && <NavLink to="/admin/reservations">Toutes les réservations</NavLink>}
           {user ? (
             <span className="nav-user">

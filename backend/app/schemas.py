@@ -30,6 +30,10 @@ class RoomCreate(BaseModel):
         return value
 
 
+class RoomUpdate(RoomCreate):
+    """Modification d'une salle par l'administrateur (SCRUM-15) : mêmes règles que l'ajout."""
+
+
 class ReservationCreate(BaseModel):
     room_id: int
     reservation_date: date

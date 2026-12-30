@@ -137,3 +137,8 @@ p.alert { margin: 0; font-size: 14px; }
 .form-grid.two-columns { grid-template-columns: 1fr 1fr; align-items: end; }
 .form-grid.two-columns .primary { grid-column: 1 / -1; justify-self: start; }
 @media (max-width: 650px) { .form-grid.two-columns { grid-template-columns: 1fr; } }
+/* SCRUM-15 : modifier / supprimer une salle */
+.row-actions { white-space: nowrap; display: flex; gap: 8px; }
+.primary.small, .secondary.small, .danger.small { padding: 7px 12px; font-size: 13px; }
+.editing-row input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; }
+.editing-row { background: var(--blue-light); }
