@@ -73,6 +73,9 @@ export const api = {
     request(`/rooms/${roomId}/availability?date=${encodeURIComponent(date)}`),
   // SCRUM-14 : ajouter une salle (administrateur)
   createRoom: (payload) => request("/rooms", { method: "POST", body: JSON.stringify(payload) }),
+  // SCRUM-15 : modifier ou supprimer une salle (administrateur)
+  updateRoom: (id, payload) => request(`/rooms/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
+  deleteRoom: (id) => request(`/rooms/${id}`, { method: "DELETE" }),
   // Réservations (connexion requise)
   createReservation: (payload) =>
     request("/reservations", { method: "POST", body: JSON.stringify(payload) }),
